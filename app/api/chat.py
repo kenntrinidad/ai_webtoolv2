@@ -27,11 +27,13 @@ def chat_with_agent(
     if agent is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
     try:
+        history = conversation_service.get_recent_history(db, conversation_id=payload.conversation_id)
         conversation = conversation_service.record_user_message(db, agent=agent, conversation_id=payload.conversation_id, content=payload.message, sender_type=payload.sender_type, sender_origin=payload.sender_origin)
         result = chat_service.generate_response(
             db,
             agent=agent,
             message=payload.message,
+            conversation_history=history,
             embedding_provider=embedding_provider,
             vector_store=vector_store,
             llm_provider=llm_provider,

@@ -29,6 +29,7 @@ def generate_response(
     *,
     agent: Agent,
     message: str,
+    conversation_history: list[dict[str, str]] | None = None,
     embedding_provider: EmbeddingProvider,
     vector_store: AgentVectorStore,
     llm_provider: LLMProvider,
@@ -47,6 +48,7 @@ def generate_response(
         system_prompt=system_prompt,
         user_message=message,
         rag_context=retrieved.context,
+        conversation_history=conversation_history,
         max_tokens=agent.max_tokens,
         temperature=agent.temperature,
     )

@@ -63,6 +63,7 @@ def public_chat_with_agent(
     """Generate a chat reply for an approved, token-identified website widget."""
     agent = _enforce_widget_access(request, agent_id, db, settings)
     try:
+        history = conversation_service.get_recent_history(db, conversation_id=payload.conversation_id)
         conversation = conversation_service.record_user_message(
             db,
             agent=agent,
@@ -75,6 +76,7 @@ def public_chat_with_agent(
             db,
             agent=agent,
             message=payload.message,
+            conversation_history=history,
             embedding_provider=embedding_provider,
             vector_store=vector_store,
             llm_provider=llm_provider,

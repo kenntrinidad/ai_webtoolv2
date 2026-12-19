@@ -6,6 +6,20 @@ from app.models import Agent, Conversation, ConversationMessage
 from app.models.persona import utc_now
 from app.services.rag_service import RagSource
 
+def get_recent_history(db: Session, *, conversation_id: str | None, limit: int = 20) -> list[dict[str, str]]:
+    """Return the latest complete turns in provider chat-message format."""
+    conversation = get_conversation(db, conversation_id)
+    if conversation is None:
+        return []
+    # Load newest first to bound database work, then restore chronological order.
+    rows = list(db.scalars(
+        select(ConversationMessage)
+        .where(ConversationMessage.conversation_id == conversation.id)
+        .order_by(ConversationMessage.created_at.desc(), ConversationMessage.id.desc())
+        .limit(limit)
+    ))
+    return [{"role": row.role, "content": row.content} for row in reversed(rows) if row.role in {"user", "assistant"}]
+
 def list_conversations(db: Session, *, agent_id: str | None = None) -> list[Conversation]:
     statement = select(Conversation).options(selectinload(Conversation.agent), selectinload(Conversation.messages))
     if agent_id:

@@ -18,6 +18,7 @@ class LLMProvider(Protocol):
         system_prompt: str,
         user_message: str,
         rag_context: str,
+        conversation_history: list[dict[str, str]] | None = None,
         max_tokens: int | None = None,
         temperature: float | None = None,
     ) -> str:
@@ -57,6 +58,7 @@ class OpenAICompatibleLLMProvider:
         system_prompt: str,
         user_message: str,
         rag_context: str,
+        conversation_history: list[dict[str, str]] | None = None,
         max_tokens: int | None = None,
         temperature: float | None = None,
     ) -> str:
@@ -73,6 +75,7 @@ class OpenAICompatibleLLMProvider:
                     "model": model_name,
                     "messages": [
                         {"role": "system", "content": system_prompt},
+                        *(conversation_history or []),
                         {"role": "user", "content": build_llm_input(user_message=user_message, rag_context=rag_context)},
                     ],
                 }
@@ -101,10 +104,11 @@ class MockLLMProvider:
         system_prompt: str,
         user_message: str,
         rag_context: str,
+        conversation_history: list[dict[str, str]] | None = None,
         max_tokens: int | None = None,
         temperature: float | None = None,
     ) -> str:
-        return f"[MOCK RESPONSE]\n{system_prompt}\n{rag_context}\nUSER MESSAGE:\n{user_message}"
+        return f"[MOCK RESPONSE]\n{system_prompt}\n{rag_context}\nHISTORY:\n{conversation_history or []}\nUSER MESSAGE:\n{user_message}"
 
 
 def create_llm_provider(settings: Settings) -> LLMProvider:

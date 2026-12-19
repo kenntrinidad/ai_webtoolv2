@@ -101,6 +101,7 @@ async def receive(
         )
         result = chat_service.generate_response(
             db, agent=agent, message=text,
+            conversation_history=[],
             embedding_provider=embedding_provider,
             vector_store=vector_store, llm_provider=llm_provider,
         )
