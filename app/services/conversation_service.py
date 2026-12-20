@@ -2,7 +2,7 @@
 import json
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
-from app.models import Agent, Conversation, ConversationMessage
+from app.models import Agent, Conversation, ConversationMessage, MessengerThread
 from app.models.persona import utc_now
 from app.services.rag_service import RagSource
 
@@ -19,6 +19,23 @@ def get_recent_history(db: Session, *, conversation_id: str | None, limit: int =
         .limit(limit)
     ))
     return [{"role": row.role, "content": row.content} for row in reversed(rows) if row.role in {"user", "assistant"}]
+
+def get_messenger_conversation(db: Session, *, agent: Agent, sender_id: str) -> Conversation:
+    """Return the durable conversation assigned to this sender and agent."""
+    thread = db.scalar(select(MessengerThread).where(
+        MessengerThread.agent_id == agent.id, MessengerThread.sender_id == sender_id
+    ))
+    if thread is not None:
+        conversation = get_conversation(db, thread.conversation_id)
+        if conversation is not None:
+            return conversation
+    conversation = Conversation(agent_id=agent.id)
+    db.add(conversation)
+    db.flush()
+    db.add(MessengerThread(agent_id=agent.id, sender_id=sender_id, conversation_id=conversation.id))
+    db.commit()
+    db.refresh(conversation)
+    return conversation
 
 def list_conversations(db: Session, *, agent_id: str | None = None) -> list[Conversation]:
     statement = select(Conversation).options(selectinload(Conversation.agent), selectinload(Conversation.messages))

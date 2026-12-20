@@ -95,13 +95,17 @@ async def receive(
         sender_id = event.get("sender", {}).get("id")
         text = event["message"]["text"]
 
+        if not sender_id:
+            continue
+        conversation = conversation_service.get_messenger_conversation(db, agent=agent, sender_id=sender_id)
+        history = conversation_service.get_recent_history(db, conversation_id=conversation.id)
         conversation = conversation_service.record_user_message(
-            db, agent=agent, conversation_id=None, content=text,
+            db, agent=agent, conversation_id=conversation.id, content=text,
             sender_type="api", sender_origin="messenger",
         )
         result = chat_service.generate_response(
             db, agent=agent, message=text,
-            conversation_history=[],
+            conversation_history=history,
             embedding_provider=embedding_provider,
             vector_store=vector_store, llm_provider=llm_provider,
         )
