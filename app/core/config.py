@@ -77,6 +77,18 @@ class Settings(BaseSettings):
             raise ValueError('LLM_PROVIDER must be one of: openai, mock')
         if self.embedding_provider not in {"openai", "mock"}:
             raise ValueError('EMBEDDING_PROVIDER must be one of: openai, mock')
+        # Resolve local persistence paths against the application root, not the
+        # shell's current directory. This keeps SQLite, uploads, and Chroma
+        # pointing at the same data when the app is relaunched from another cwd.
+        project_root = Path(__file__).resolve().parents[2]
+        if not self.document_storage_path.is_absolute():
+            self.document_storage_path = (project_root / self.document_storage_path).resolve()
+        if not self.chroma_persist_directory.is_absolute():
+            self.chroma_persist_directory = (project_root / self.chroma_persist_directory).resolve()
+        if self.database_url.startswith("sqlite:///") and not self.database_url.startswith("sqlite:////"):
+            sqlite_path = Path(self.database_url.removeprefix("sqlite:///"))
+            if not sqlite_path.is_absolute():
+                self.database_url = f"sqlite:///{(project_root / sqlite_path).resolve().as_posix()}"
         return self
 
     def ensure_storage_directories(self) -> None:
